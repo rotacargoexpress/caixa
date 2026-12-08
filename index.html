@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Caixa</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Barra de status / feedback global -->
+    <div id="statusBanner" class="status-banner hidden"></div>
+
+    <!-- PÁGINA 1: HOME -->
+    <section id="page-home" class="page active">
+      <header class="card header-center">
+        <h1>Controle de Caixa</h1>
+        <p class="subtitle">Movimentação diária e extrato mensal</p>
+      </header>
+
+      <div class="home-actions">
+        <button id="btnGoInserir" class="btn btn-primary btn-lg">
+          Inserir Registro
+        </button>
+        <button id="btnGoRelatorio" class="btn btn-secondary btn-lg">
+          Relatório
+        </button>
+      </div>
+    </section>
+
+    <!-- PÁGINA 2: INSERIR REGISTRO -->
+    <section id="page-inserir" class="page">
+      <div class="top-bar">
+        <button id="btnVoltarHomeFromInserir" class="btn btn-ghost">
+          ← Voltar ao início
+        </button>
+      </div>
+
+      <div class="card">
+        <h2>Novo Registro</h2>
+
+        <form id="formRegistro">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="inputData">Data (dd/mm/aaaa)</label>
+              <input
+                type="text"
+                id="inputData"
+                placeholder="dd/mm/aaaa"
+                maxlength="10"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="inputValor">Valor (R$)</label>
+              <input
+                type="number"
+                id="inputValor"
+                step="0.01"
+                min="0.01"
+                placeholder="0,00"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="selectTipo">Tipo</label>
+              <select id="selectTipo" required>
+                <option value="Entrada">Entrada (+)</option>
+                <option value="Saída">Saída (-)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="selectViagem">Operação de viagem</label>
+              <select id="selectViagem">
+                <option value="Não">Não</option>
+                <option value="Sim">Sim</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="viagemDetalheGroup" class="form-group hidden">
+            <label for="inputViagemDetalhe">Qual viagem?</label>
+            <input
+              type="text"
+              id="inputViagemDetalhe"
+              placeholder="Ex.: Rota Natal x Mossoró / Mudança Centro"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="inputDescricao">Descrição</label>
+            <input
+              type="text"
+              id="inputDescricao"
+              placeholder="Resumo do lançamento"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="inputObservacoes">Observações</label>
+            <textarea
+              id="inputObservacoes"
+              rows="3"
+              placeholder="Detalhes adicionais (opcional)"
+            ></textarea>
+          </div>
+
+          <button type="submit" id="btnSalvarRegistro" class="btn btn-primary btn-block">
+            Salvar Registro
+          </button>
+        </form>
+      </div>
+
+      <!-- Área inferior separada: Inserir Saldo rápido -->
+      <div class="saldo-rapido-box">
+        <button type="button" id="btnAbrirModalSaldo" class="btn btn-outline btn-block">
+          Inserir Saldo
+        </button>
+      </div>
+    </section>
+
+    <!-- PÁGINA 3: RELATÓRIO (EXTRATO) -->
+    <section id="page-relatorio" class="page">
+      <div class="top-bar relatorio-top">
+        <button id="btnVoltarHomeFromRelatorio" class="btn btn-ghost">
+          ← Voltar ao início
+        </button>
+        <div id="badgeMesFechado" class="badge-fechado hidden">
+          Mês Fechado
+        </div>
+      </div>
+
+      <!-- Saldo Atual em Tempo Real -->
+      <div class="card saldo-atual-card">
+        <span class="label-muted">Saldo Atual (Geral)</span>
+        <strong id="saldoAtualValor" class="saldo-valor">R$ 0,00</strong>
+      </div>
+
+      <!-- Seletor de Mês e Fechamento -->
+      <div class="card mes-controls">
+        <div class="mes-selector">
+          <button type="button" id="btnMesAnterior" class="btn btn-icon" title="Mês anterior">
+            ‹
+          </button>
+          <select id="selectMesAno" aria-label="Selecionar mês e ano"></select>
+          <button type="button" id="btnMesProximo" class="btn btn-icon" title="Próximo mês">
+            ›
+          </button>
+        </div>
+
+        <button type="button" id="btnFecharMes" class="btn btn-secondary btn-sm">
+          Fechar Mês
+        </button>
+      </div>
+
+      <!-- Linha de Saldo Anterior do Mês -->
+      <div class="saldo-anterior-bar">
+        <span>Saldo Anterior</span>
+        <strong id="saldoAnteriorValor">R$ 0,00</strong>
+      </div>
+
+      <!-- Extrato Agrupado por Dia -->
+      <div id="extratoContainer" class="extrato-container">
+        <p class="empty-state">Carregando lançamentos...</p>
+      </div>
+
+      <!-- Resumo do Mês (exibido quando o mês está fechado ou no rodapé) -->
+      <div id="resumoMesCard" class="card resumo-mes-card hidden">
+        <h3>Resumo do Mês (<span id="resumoMesLabel"></span>)</h3>
+        <div class="resumo-grid">
+          <div>
+            <span class="label-muted">Entradas</span>
+            <strong id="resumoEntradas" class="text-entrada">R$ 0,00</strong>
+          </div>
+          <div>
+            <span class="label-muted">Saídas</span>
+            <strong id="resumoSaidas" class="text-saida">R$ 0,00</strong>
+          </div>
+          <div>
+            <span class="label-muted">Saldo Final</span>
+            <strong id="resumoSaldoFinal">R$ 0,00</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL 1: INSERIR SALDO (Apenas valor positivo) -->
+  <div id="modalSaldo" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Inserir Saldo</h3>
+        <button type="button" class="btn-close" data-close-modal="modalSaldo">✕</button>
+      </div>
+      <form id="formSaldo">
+        <div class="form-group">
+          <label for="inputValorSaldo">Valor positivo (R$)</label>
+          <input
+            type="number"
+            id="inputValorSaldo"
+            step="0.01"
+            min="0.01"
+            placeholder="0,00"
+            required
+          />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalSaldo">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Confirmar Saldo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: DETALHES DO LANÇAMENTO (Editar / Excluir) -->
+  <div id="modalDetalhe" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3>Detalhes do Lançamento</h3>
+        <button type="button" class="btn-close" data-close-modal="modalDetalhe">✕</button>
+      </div>
+
+      <!-- Modo visualização -->
+      <div id="detalheViewMode">
+        <div class="detalhe-lista">
+          <p><strong>Data:</strong> <span id="detData"></span></p>
+          <p><strong>Tipo:</strong> <span id="detTipo"></span></p>
+          <p><strong>Valor:</strong> <span id="detValor"></span></p>
+          <p><strong>Operação de viagem:</strong> <span id="detViagem"></span></p>
+          <p><strong>Descrição:</strong> <span id="detDescricao"></span></p>
+          <p><strong>Observações:</strong> <span id="detObservacoes"></span></p>
+        </div>
+
+        <div id="detalheAcoes" class="modal-actions">
+          <button type="button" id="btnEditarRegistro" class="btn btn-secondary">
+            Editar
+          </button>
+          <button type="button" id="btnExcluirRegistro" class="btn btn-danger">
+            Excluir
+          </button>
+        </div>
+        <p id="avisoMesBloqueado" class="aviso-bloqueado hidden">
+          Este mês está fechado. Reabra o mês para editar ou excluir registros.
+        </p>
+      </div>
+
+      <!-- Modo edição -->
+      <form id="formEditarRegistro" class="hidden">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editData">Data (dd/mm/aaaa)</label>
+            <input type="text" id="editData" maxlength="10" required />
+          </div>
+          <div class="form-group">
+            <label for="editValor">Valor (R$)</label>
+            <input type="number" id="editValor" step="0.01" min="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="editTipo">Tipo</label>
+            <select id="editTipo" required>
+              <option value="Entrada">Entrada</option>
+              <option value="Saída">Saída</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editViagem">Operação de viagem</label>
+            <select id="editViagem">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="editViagemDetalheGroup" class="form-group hidden">
+          <label for="editViagemDetalhe">Qual viagem?</label>
+          <input type="text" id="editViagemDetalhe" />
+        </div>
+
+        <div class="form-group">
+          <label for="editDescricao">Descrição</label>
+          <input type="text" id="editDescricao" required />
+        </div>
+
+        <div class="form-group">
+          <label for="editObservacoes">Observações</label>
+          <textarea id="editObservacoes" rows="2"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btnCancelarEdicao" class="btn btn-ghost">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
